@@ -952,13 +952,16 @@ footer {
 
 .software-section .section-label,
 .software-section h2{
-    padding-left:24px;
+    padding-left: 60px;
 }
 
 .software-section h2{
-    font-family:var(--font-display);
-    font-size:clamp(32px,5vw,52px);
-    margin-bottom:40px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px);
+    letter-spacing: -2px;
+    margin-bottom: 40px;
+    line-height: 1;
 }
 
 .software-marquee{
