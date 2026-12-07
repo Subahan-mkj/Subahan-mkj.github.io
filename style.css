@@ -999,3 +999,114 @@ footer {
         transform:translateX(-50%);
     }
 }
+
+#reels {
+    --reel-w: 220px;
+    --reel-gap: 18px;
+    --reel-accent: var(--accent, #7c5cff);
+  }
+  #reels .reels-head { padding: 0 24px; margin-bottom: 28px; padding-left: 60px; }
+  #reels .reels-head h2 { 
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px);
+    letter-spacing: -2px;
+    margin-bottom: 40px;
+    line-height: 1;
+   }
+
+  /* viewport: padding gives the hovered card room to grow */
+  .reels-viewport {
+    padding: 28px 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  /* the sliding row: 2 identical halves -> endless loop */
+  .reels-track {
+    display: flex;
+    width: max-content;
+    animation: reels-slide 35s linear infinite;
+  }
+  .reels-track.paused { animation-play-state: paused; }
+  @keyframes reels-slide { to { transform: translateX(-50%); } }
+
+  .reel {
+    position: relative;
+    flex: 0 0 var(--reel-w);
+    aspect-ratio: 9 / 16;
+    margin-right: var(--reel-gap);
+    border-radius: 18px;
+    overflow: hidden;
+    background: #111;
+    cursor: pointer;
+    transition: transform .3s ease, box-shadow .3s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .reel video {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* hovered / touched card */
+  .reel.is-active {
+    transform: scale(1.08);
+    box-shadow: 0 18px 40px rgba(0,0,0,.45);
+    z-index: 2;
+  }
+
+  /* controls: HIDDEN while sliding, shown only on hover/touch */
+  .reel .ctrl {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .reel.is-active .ctrl { opacity: 1; pointer-events: auto; }
+
+  .reel .btn {
+    display: grid; place-items: center;
+    border: 0; cursor: pointer; color: #fff;
+    background: rgba(0,0,0,.55);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    border-radius: 50%;
+  }
+  .reel .btn svg { width: 55%; height: 55%; fill: currentColor; }
+
+  /* unmute = top right */
+  .reel .mute { top: 10px; right: 10px; width: 36px; height: 36px; }
+  .reel .mute .i-on  { display: none; }
+  .reel.is-unmuted .mute .i-on  { display: block; }
+  .reel.is-unmuted .mute .i-off { display: none; }
+
+  /* play / pause = centre */
+  .reel .play { top: 50%; left: 50%; width: 56px; height: 56px; transform: translate(-50%, -50%); }
+  .reel .play .i-pause { display: none; }
+  .reel.is-playing .play .i-pause { display: block; }
+  .reel.is-playing .play .i-play  { display: none; }
+
+  /* progress bar = bottom */
+  .reel .bar {
+    left: 12px; right: 12px; bottom: 12px;
+    height: 6px; border-radius: 99px;
+    background: rgba(255,255,255,.3);
+    cursor: pointer;
+  }
+  .reel .bar::before { /* bigger touch area */
+    content: ""; position: absolute; inset: -10px 0;
+  }
+  .reel .bar i {
+    display: block; height: 100%; width: 0;
+    border-radius: inherit;
+    background: var(--reel-accent);
+  }
+
+  @media (max-width: 600px) {
+    #reels { --reel-w: 170px; --reel-gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reels-track { animation: none; }
+    .reels-viewport { overflow-x: auto; }
+  }

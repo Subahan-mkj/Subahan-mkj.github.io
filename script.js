@@ -136,3 +136,106 @@ window.onload = () => {
     initDots();
     startAutoSlide();
 };
+(function () {
+  const section = document.getElementById('reels');
+  const track   = section.querySelector('.reels-track');
+
+  /* 1. Build the hover controls inside every reel */
+  const controlsHTML = `
+    <button class="ctrl btn mute" type="button" aria-label="Unmute">
+      <svg class="i-off" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>
+      <svg class="i-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+    </button>
+    <button class="ctrl btn play" type="button" aria-label="Play or pause">
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    </button>
+    <div class="ctrl bar" role="slider" aria-label="Video progress"><i></i></div>`;
+
+  const originals = [...track.querySelectorAll('.reel')];
+  originals.forEach(r => r.insertAdjacentHTML('beforeend', controlsHTML));
+
+  /* 2. Duplicate the set so the slide loops forever */
+  originals.forEach(r => {
+    const clone = r.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    track.appendChild(clone);
+  });
+  const cards = [...track.querySelectorAll('.reel')];
+
+  /* 3. Helpers */
+  let active = null;
+
+  function syncState(card) {
+    const v = card.querySelector('video');
+    card.classList.toggle('is-playing', !v.paused);
+    card.classList.toggle('is-unmuted', !v.muted);
+  }
+
+  function activate(card) {
+    if (active === card) return;
+    deactivate();
+    active = card;
+    card.classList.add('is-active');
+    track.classList.add('paused');          // stop the sliding
+    const v = card.querySelector('video');
+    v.play().catch(() => {});
+    syncState(card);
+  }
+
+  function deactivate() {
+    if (!active) return;
+    const card = active, v = card.querySelector('video');
+    card.classList.remove('is-active');
+    v.muted = true;                          // back to silent while sliding
+    v.play().catch(() => {});
+    v.currentTime = v.currentTime;           // keep position
+    syncState(card);
+    card.querySelector('.bar i').style.width = '0';
+    active = null;
+    track.classList.remove('paused');        // slide again
+  }
+
+  /* 4. Mouse: hover = activate / leave = deactivate */
+  cards.forEach(card => {
+    card.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') activate(card); });
+    card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') deactivate(); });
+
+    /* Touch: touching a reel = activate (stays until you touch outside) */
+    card.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') activate(card); });
+
+    const v = card.querySelector('video');
+    const barFill = card.querySelector('.bar i');
+
+    card.querySelector('.mute').addEventListener('click', e => {
+      e.stopPropagation(); v.muted = !v.muted; syncState(card);
+    });
+    card.querySelector('.play').addEventListener('click', e => {
+      e.stopPropagation(); v.paused ? v.play() : v.pause(); syncState(card);
+    });
+    card.querySelector('.bar').addEventListener('click', e => {
+      e.stopPropagation();
+      const r = e.currentTarget.getBoundingClientRect();
+      if (v.duration) v.currentTime = ((e.clientX - r.left) / r.width) * v.duration;
+    });
+    v.addEventListener('timeupdate', () => {
+      if (v.duration) barFill.style.width = (v.currentTime / v.duration * 100) + '%';
+    });
+    v.addEventListener('play',  () => syncState(card));
+    v.addEventListener('pause', () => syncState(card));
+  });
+
+  /* touch: tapping anywhere outside the active reel resumes the slider */
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' && active && !active.contains(e.target)) deactivate();
+  });
+
+  /* 5. Only play videos while the section is on screen (saves data/battery) */
+  const slidingVideos = () => cards.map(c => c.querySelector('video'));
+  new IntersectionObserver(([entry]) => {
+    slidingVideos().forEach(v => {
+      if (entry.isIntersecting) { if (!v.parentElement.classList.contains('is-active')) v.play().catch(() => {}); }
+      else v.pause();
+    });
+  }, { threshold: 0.15 }).observe(section);
+})();
